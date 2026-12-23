@@ -1,5 +1,5 @@
 # 오늘의 세계사 - 하루 3번(미국 동부 오전 9시·오후 1시·저녁 7시) 스레드(@today.worldhistory)에 영어 글을 올린다(scripts/threads/today.ts).
-# 필요한 저장소 Secret: THREADS_ACCESS_TOKEN (장기 토큰, 60일마다 `npm run threads -- --refresh`로 연장해 바꿔 넣는다)
+# 필요한 저장소 Secret: THREADS_ACCESS_TOKEN (장기 토큰 60일 - threads-token.yml이 매달 1일·15일에 연장한다)
 # Secret이 없으면 아무것도 올리지 않고 끝난다. 손으로 돌리려면 Actions → Threads daily → Run workflow.
 name: Threads daily
 

@@ -1,0 +1,46 @@
+# 스레드 장기 토큰(60일)을 매달 1일·15일에 연장해 저장소 Secret THREADS_ACCESS_TOKEN을 바꿔 넣는다.
+# 필요한 저장소 Secret:
+#   THREADS_ACCESS_TOKEN  아직 만료되지 않은 장기 토큰(만료된 토큰은 연장할 수 없어 새로 발급해야 한다)
+#   SECRETS_PAT           fine-grained PAT - 이 저장소만, 권한은 Secrets: Read and write (기본 GITHUB_TOKEN은 Secret을 못 바꾼다)
+# 실패하면 GitHub가 메일을 보낸다. 한 번 실패해도 다음 차례가 만료 전에 온다.
+name: Threads token
+
+on:
+  schedule:
+    - cron: "30 4 1,15 * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: threads-token
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: 토큰 연장 후 Secret 교체
+        shell: bash
+        env:
+          THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
+          GH_TOKEN: ${{ secrets.SECRETS_PAT }}
+        run: |
+          if [ -z "$THREADS_ACCESS_TOKEN" ] || [ -z "$GH_TOKEN" ]; then
+            echo "::error::Secret THREADS_ACCESS_TOKEN 또는 SECRETS_PAT이 없음"
+            exit 1
+          fi
+          # 토큰은 명령줄 인자로 넘기지 않고 표준 입력으로만 넘긴다
+          json=$(printf '%s' "$THREADS_ACCESS_TOKEN" | curl -sS --max-time 30 -G \
+            --data-urlencode "grant_type=th_refresh_token" \
+            --data-urlencode "access_token@-" \
+            https://graph.threads.net/refresh_access_token)
+          token=$(jq -r '.access_token // empty' <<< "$json")
+          if [ -z "$token" ]; then
+            echo "::error::토큰 연장 실패: $(jq -r '.error.message // "알 수 없는 응답"' <<< "$json")"
+            exit 1
+          fi
+          echo "::add-mask::$token"
+          printf '%s' "$token" | gh secret set THREADS_ACCESS_TOKEN --repo "$GITHUB_REPOSITORY"
+          echo "연장됨: $(jq -r '((.expires_in // 0) / 86400) | floor' <<< "$json")일 유효"

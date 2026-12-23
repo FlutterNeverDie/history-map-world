@@ -32,7 +32,7 @@
 4. 사용자 토큰 만들기(그래프 API 탐색기 또는 OAuth) → 장기 토큰(60일)으로 바꾸기
 5. GitHub 저장소 → Settings → Secrets → Actions → `THREADS_ACCESS_TOKEN`
 6. Actions → Threads daily → Run workflow로 한 번 올려 보기
-7. 50일쯤마다 `THREADS_ACCESS_TOKEN=… npm run threads -- --refresh` → 나온 새 토큰으로 Secret 교체
+7. 토큰 연장은 `.github/workflows/threads-token.yml`이 매달 1일·15일에 한다 - Secret `SECRETS_PAT`(fine-grained PAT, 이 저장소만, Secrets: Read and write) 필요. PAT이 만료되면 새로 만들어 바꾼다. 이미 만료된 스레드 토큰은 연장이 안 되니 4번부터 다시
 
 - 남의 글에 자동 댓글·좋아요·팔로우는 하지 않는다(스레드 정책). 가끔 직접 쓴 글을 섞는다.
 - 미리 보기: `npm run threads -- --days 7`
